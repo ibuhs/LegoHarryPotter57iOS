@@ -14,6 +14,7 @@
 //                           no return to the centre in between, e.g. down then up: 0,-1,0.2 0,1,0.1
 //   pause <seconds>         stop the renderer, as the iOS app does in the background
 //   shot <file>             write the game's current picture as a PNG
+//   film <seconds> <file>   write every new picture as 320x180 gray pixels, one after another
 //   cmd <text>              run an engine command (test_commands.cpp)
 //
 // Controls: a b x y lb rb lt rt back start up down left right (D-pad), l3 r3,
@@ -114,6 +115,25 @@ void SavePicture(const std::string& path) {
   }
 }
 
+// Writes every new picture for a while, as 320x180 gray pixels, to find flicker of single frames.
+void Film(const std::string& path, double seconds) {
+  static const auto grab = reinterpret_cast<bool (*)(unsigned char*)>([] {
+    void* driver = dlopen("@rpath/librexgpu-xenos-metal.dylib", RTLD_NOLOAD | RTLD_LAZY);
+    return driver ? dlsym(driver, "RexMetalGetGuestThumbnail") : nullptr;
+  }());
+  std::vector<unsigned char> now(320 * 180), last(320 * 180);
+  std::string film;
+  const auto end = std::chrono::steady_clock::now() + std::chrono::duration<double>(seconds);
+  while (grab && std::chrono::steady_clock::now() < end) {
+    if (grab(now.data()) && now != last) {
+      film.append(reinterpret_cast<const char*>(now.data()), now.size());
+      last = now;
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(6));
+  }
+  std::ofstream(path, std::ios::binary) << film;
+}
+
 // Turns the right stick from the top without letting it return to the centre between steps.
 void Circle(SDL_Joystick* pad, double turns, double period, bool counterclockwise) {
   constexpr double kStep = 0.015;
@@ -188,6 +208,14 @@ void Play(SDL_Joystick* pad, const std::string& script) {
       std::string path;
       std::getline(words >> std::ws, path);
       SavePicture(path);
+      continue;
+    }
+    if (name == "film") {
+      std::string path;
+      double seconds = 5;
+      words >> seconds;
+      std::getline(words >> std::ws, path);
+      Film(path, seconds);
       continue;
     }
     if (name == "cmd") {

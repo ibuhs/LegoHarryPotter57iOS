@@ -12,14 +12,17 @@ ReXGlue translates the game's executable. The app reads levels, movies and sound
 
 | Area | Observed behavior |
 | --- | --- |
-| macOS | Title, menus, a new game with its save, the first playable level, and the title again after a relaunch with that save present. 93 levels, hubs and cutscene sets from all four parts of the story were opened by command and played by script for about 36 seconds each, without a crash in play |
+| iPhone Duo | 17 minutes of a first session: the recorded shaders built, then the game played at its 30 FPS cap without a crash, and a save written |
+| macOS | Title, menus, a new game with its save, the first playable level, and the title again after a relaunch with that save present. 102 levels, hubs and cutscene sets from all four parts of the story were opened by command and played by script for about 36 seconds each, without a crash in play |
 | Renderer pause | On the Mac, pauses of 5, 0.2, 0.1 and 45 seconds in play and 150 seconds at the title; the game went on each time |
-| Memory | Three levels visited in turn, three times over in one process, used the same 2.6 to 2.8 GB on the Mac in the last two rounds |
+| Memory | Three levels visited in turn, seven times over in one process, used between 2.3 and 2.8 GB on the Mac and no more at the end than at the start |
 | Disc | The executable's hash verified |
 
 ### Known issues
 
-No level has been played from start to finish. Two-player games, Free Play and the Xbox LIVE Marketplace entry have not been tried.
+The picture flickers on the iPhone while flying over London. The cause is not diagnosed: the broom flight along the Thames, filmed frame by frame on a Mac, does not show it, and that level uses no occlusion queries, the usual cause in these ports.
+
+No level has been played from start to finish on the Mac. Two-player games, Free Play and the Xbox LIVE Marketplace entry have not been tried.
 
 ## How it works
 
@@ -149,9 +152,20 @@ In Settings, **Background shader compilation** takes effect after fully closing 
 
 The game caps itself at 30 frames per second.
 
-On an Apple Silicon Mac, muted, while many other games and builds ran on it at the same time (load averages of 20 to 110 on 18 cores), 76 of 353 windows of 300 frames held 29.9 FPS or more, and the median window was 27.0 FPS. These windows include the first build of each new shader. New levels that needed few new shaders reached 30.0 FPS even then. The GPU was at most 15% busy.
+**iPhone Duo, app version 2, first session with the disc, 17 minutes, system heat level 2 throughout** (windows of 300 frames, menus and films included):
 
-The recording made on the Mac holds 6,699 pipelines. Many differ only in facts that let the renderer simplify a shader, so the app ships one general pipeline for each group, 3,291 in all ([general_shader_store.py](tools/general_shader_store.py)).
+| Measure | Result |
+| --- | --- |
+| Windows at 29.9 FPS or more | 92 of 105 |
+| Mean, lowest window | 29.9 FPS, 28.5 FPS |
+| Frames over 50 ms | 50 of 31,500; the longest, 576 ms. All eight windows below 29.7 FPS held 18 to 71 new shader builds |
+| GPU busy | 19 to 67% |
+| Memory used by the app | at most 1.4 GB, with 2.0 GB left |
+| Building the recorded shaders (3,291 pipelines) | 43.6 s |
+
+On an Apple Silicon Mac, muted, while many other games and builds ran on it at the same time (load averages of 20 to 110 on 18 cores), 78 of 389 windows of 300 frames held 29.9 FPS or more, and the median window was 26.8 FPS. These windows include the first build of each new shader. New levels that needed few new shaders reached 30.0 FPS even then. The GPU was at most 15% busy.
+
+The recording made on the Mac holds 10,774 pipelines. Many differ only in facts that let the renderer simplify a shader, so the app ships one general pipeline for each group, 3,676 in all ([general_shader_store.py](tools/general_shader_store.py)).
 
 ## Technical notes
 

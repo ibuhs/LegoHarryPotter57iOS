@@ -847,6 +847,29 @@ extern "C" __attribute__((visibility("default"))) bool RexMetalSaveGuestPicture(
   return stbi_write_png(path, static_cast<int>(image.width), static_cast<int>(image.height), 4,
                         image.data.data(), static_cast<int>(image.stride)) != 0;
 }
+
+// Test builds: the game's latest picture as 320x180 gray pixels, each the mean of a block. Any thread.
+extern "C" __attribute__((visibility("default"))) bool RexMetalGetGuestThumbnail(unsigned char* gray) {
+  hosted::metal::MetalDriver* driver = hosted::metal::MetalDriver::Current();
+  xe::ui::RawImage image;
+  if (!driver || !driver->CaptureGuestPicture(image) || image.width < 320 || image.height < 180) {
+    return false;
+  }
+  const size_t bw = image.width / 320, bh = image.height / 180;
+  for (size_t y = 0; y < 180; ++y) {
+    for (size_t x = 0; x < 320; ++x) {
+      uint32_t sum = 0;
+      for (size_t j = 0; j < bh; ++j) {
+        const uint8_t* p = image.data.data() + (y * bh + j) * image.stride + x * bw * 4;
+        for (size_t i = 0; i < bw; ++i, p += 4) {
+          sum += (p[0] * 77u + p[1] * 151u + p[2] * 28u) >> 8;
+        }
+      }
+      gray[y * 320 + x] = static_cast<uint8_t>(sum / (bw * bh));
+    }
+  }
+  return true;
+}
 #endif
 
 REX_DECLARE_MODULE(hosted::metal::MetalXenosProvider)
