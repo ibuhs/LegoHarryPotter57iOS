@@ -1,0 +1,13 @@
+{
+  "title": "LEGO Harry Potter: Years 5-7",
+  "title_id": "57520812",
+  "version": "0.0.0.5",
+  "discs": {
+    "1": {
+      "media_id": "61D8E1DE",
+      "executables": {
+        "default.xex": "dae507951cbb068d00aad7e66bd9013e59cf3177a4eaa4cef6b29462edffd0c0"
+      }
+    }
+  }
+}
